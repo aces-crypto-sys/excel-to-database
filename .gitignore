@@ -1,0 +1,45 @@
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Archivos temporales de Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Archivos temporales de VS Code
+tempCodeRunnerFile.python
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+
+# Respaldos de bases de datos
+*.backup
+*.dump
+*.sql.gz
+
+# Archivos Excel y datos privados
+*.xlsx
+*.xls
+*.csv
+
+# Jupyter
+.ipynb_checkpoints/
+# Archivos temporales de Code Runner
+src/tempCodeRunnerFile.py
+src/app/tempCodeRunnerFile.py
+
+# Configuración local de VS Code
+.vscode/
+
+# Archivos de respaldo temporales
+*.bkp
