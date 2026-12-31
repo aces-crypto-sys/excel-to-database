@@ -27,7 +27,7 @@ DATABASE_URL = URL.create(
     username="postgres",
     password="TdJ697/.W1£u",
     host="localhost",
-    port=5432,
+    port=5434,
     database="likeadream_db"
 )
 

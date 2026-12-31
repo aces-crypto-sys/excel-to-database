@@ -1,4 +1,17 @@
+
 import flet as ft
+
+# ============================================================
+# IMPORTAR VISTAS
+# ============================================================
+
+from src.app.views.dashboard import dashboard as dashboard_view
+from src.app.views.sales import sales_view
+from src.app.views.orders import orders_view
+from src.app.views.calendar import calendar_view
+from src.app.views.clients import clients_view
+from src.app.views.products import products_view
+from src.app.views.settings import settings_view, load_preferences
 
 
 # ============================================================
@@ -8,12 +21,132 @@ import flet as ft
 def home_view(page: ft.Page):
 
     # ========================================================
+    # CONFIGURACIÓN VISUAL
+    # ========================================================
+
+    COLOR_PRIMARY = "#A64D79"
+
+    sidebar_collapsed = False
+
+    preferences = load_preferences()
+    current_theme = preferences.get("theme", "light")
+
+    def get_theme_colors(theme):
+
+        if theme == "dark":
+            return {
+                "background": "#15151D",
+                "sidebar": "#20202A",
+                "active": "#493044",
+                "text": "#F5F5F7",
+                "secondary": "#AAAAAF",
+                "border": "#353541",
+                "card": "#242430",
+            }
+
+        return {
+            "background": "#F5F6FA",
+            "sidebar": "#FFFFFF",
+            "active": "#FCE4F3",
+            "text": "#454545",
+            "secondary": "#888888",
+            "border": "#EEEEEE",
+            "card": "#FFFFFF",
+        }
+
+    colors = get_theme_colors(current_theme)
+
+    COLOR_ACTIVE = colors["active"]
+    COLOR_BACKGROUND = colors["background"]
+    COLOR_SIDEBAR = colors["sidebar"]
+    COLOR_TEXT = colors["text"]
+    COLOR_SECONDARY = colors["secondary"]
+    COLOR_BORDER = colors["border"]
+
+    page.theme_mode = (
+        ft.ThemeMode.DARK
+        if current_theme == "dark"
+        else ft.ThemeMode.LIGHT
+    )
+
+    # ========================================================
     # CONTENIDO PRINCIPAL
     # ========================================================
 
     contenido = ft.Container(
-        expand=True
+        expand=True,
+        padding=25,
     )
+
+    # ========================================================
+    # VISTAS PROVISIONALES
+    # ========================================================
+
+    def vista_provisional(titulo, descripcion, icono):
+
+        return ft.Container(
+            expand=True,
+            padding=30,
+            bgcolor=colors["card"],
+            border_radius=15,
+
+            content=ft.Column(
+                [
+                    ft.Icon(
+                        icono,
+                        size=55,
+                        color=COLOR_PRIMARY,
+                    ),
+
+                    ft.Text(
+                        titulo,
+                        size=28,
+                        weight=ft.FontWeight.BOLD,
+                        color=COLOR_TEXT,
+                    ),
+
+                    ft.Text(
+                        descripcion,
+                        size=15,
+                        color=COLOR_SECONDARY,
+                    ),
+
+                    ft.Container(height=15),
+
+                    ft.Text(
+                        "Este módulo estará disponible próximamente.",
+                        size=14,
+                        color=COLOR_PRIMARY,
+                    ),
+                ],
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                alignment=ft.MainAxisAlignment.CENTER,
+                spacing=12,
+            ),
+        )
+
+    # ========================================================
+    # SECCIONES
+    # ========================================================
+
+    secciones = {
+        "home": dashboard_view,
+        "ventas": sales_view,
+        "pedidos": orders_view,
+        "clientes": clients_view,
+        "productos": products_view,
+        "calendario": calendar_view,
+        "configuracion": lambda p: settings_view(p, apply_theme),
+    }
+
+    # ========================================================
+    # ELEMENTOS DEL SIDEBAR
+    # ========================================================
+
+    opciones_sidebar = {}
+    etiquetas_sidebar = {}
+
+    seccion_actual = {"value": "home"}
 
     # ========================================================
     # CAMBIAR SECCIÓN
@@ -23,794 +156,412 @@ def home_view(page: ft.Page):
 
         seccion = e.control.data
 
-        if seccion == "home":
+        if seccion not in secciones:
+            return
 
-            contenido.content = dashboard()
+        seccion_actual["value"] = seccion
 
-        elif seccion == "pedidos":
+        contenido.content = secciones[seccion](page)
 
-            contenido.content = pedidos_view()
+        for nombre, opcion in opciones_sidebar.items():
 
-        elif seccion == "ventas":
-
-            contenido.content = ventas_view()
-
-        elif seccion == "cumpleanos":
-
-            contenido.content = cumpleanos_view()
+            if nombre == seccion:
+                opcion.bgcolor = COLOR_ACTIVE
+            else:
+                opcion.bgcolor = COLOR_SIDEBAR
 
         page.update()
 
     # ========================================================
-    # TARJETAS DE ESTADÍSTICAS
+    # CREAR OPCIÓN DEL SIDEBAR
     # ========================================================
 
-    def stat_card(
-        titulo,
-        valor,
-        icono
-    ):
+    def crear_opcion(texto, icono, seccion):
 
-        return ft.Container(
+        etiqueta = ft.Text(
+            texto,
+            size=14,
+            color=COLOR_TEXT,
+            weight=ft.FontWeight.W_500,
+        )
 
-            expand=True,
+        etiquetas_sidebar[seccion] = etiqueta
 
-            padding=20,
+        opcion = ft.Container(
+            padding=12,
+            border_radius=10,
 
-            border_radius=15,
+            bgcolor=(
+                COLOR_ACTIVE
+                if seccion == "home"
+                else COLOR_SIDEBAR
+            ),
 
-            bgcolor=ft.Colors.WHITE,
+            data=seccion,
+            on_click=cambiar_seccion,
 
             content=ft.Row(
                 [
-
                     ft.Icon(
                         icono,
-                        size=35,
+                        size=21,
+                        color=COLOR_PRIMARY,
                     ),
 
-                    ft.Column(
-                        [
-
-                            ft.Text(
-                                titulo,
-                                size=14,
-                                color=ft.Colors.GREY_600,
-                            ),
-
-                            ft.Text(
-                                valor,
-                                size=25,
-                                weight=ft.FontWeight.BOLD,
-                            ),
-                        ],
-
-                        spacing=5,
-                    ),
-                ]
-            )
-        )
-
-    # ========================================================
-    # GRÁFICA DE VENTAS
-    # ========================================================
-
-    def ventas_chart():
-
-        datos = [
-            10000,
-            13000,
-            9000,
-            17000,
-            15000,
-            19000,
-            22000,
-            18000,
-            21000,
-            24000,
-            27000,
-            30000,
-        ]
-
-        meses = [
-            "Ene",
-            "Feb",
-            "Mar",
-            "Abr",
-            "May",
-            "Jun",
-            "Jul",
-            "Ago",
-            "Sep",
-            "Oct",
-            "Nov",
-            "Dic",
-        ]
-
-        maximo = max(datos)
-
-        barras = []
-
-        for mes, valor in zip(
-            meses,
-            datos
-        ):
-
-            altura = int(
-                (valor / maximo) * 240
-            )
-
-            barra = ft.Column(
-
-                [
-
-                    ft.Text(
-                        f"${valor:,.0f}",
-                        size=10,
-                    ),
-
-                    ft.Container(
-                        width=30,
-                        height=altura,
-                        bgcolor="#F799D8",
-                        border_radius=5,
-                    ),
-
-                    ft.Text(
-                        mes,
-                        size=11,
-                    ),
+                    etiqueta,
                 ],
-
-                horizontal_alignment=(
-                    ft.CrossAxisAlignment.CENTER
-                ),
-
-                alignment=(
-                    ft.MainAxisAlignment.END
-                ),
-
-            )
-
-            barras.append(barra)
-
-        # -------------------------
-        # SELECTOR DE AÑO
-        # -------------------------
-
-        selector = ft.Dropdown(
-
-            label="Año",
-
-            width=160,
-
-            value="2026",
-
-            options=[
-                ft.DropdownOption("Todos"),
-                ft.DropdownOption("2026"),
-                ft.DropdownOption("2025"),
-                ft.DropdownOption("2024"),
-            ],
+                spacing=14,
+                alignment=ft.MainAxisAlignment.START,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
         )
 
-        # -------------------------
-        # CONTENEDOR
-        # -------------------------
+        opciones_sidebar[seccion] = opcion
 
-        return ft.Container(
-
-            padding=20,
-
-            border_radius=15,
-
-            bgcolor=ft.Colors.WHITE,
-
-            content=ft.Column(
-                [
-
-                    ft.Row(
-                        [
-
-                            ft.Text(
-                                "Reporte de ventas",
-                                size=20,
-                                weight=ft.FontWeight.BOLD,
-                            ),
-
-                            selector,
-
-                        ],
-
-                        alignment=(
-                            ft.MainAxisAlignment
-                            .SPACE_BETWEEN
-                        ),
-                    ),
-
-                    ft.Container(
-                        height=20
-                    ),
-
-                    ft.Container(
-
-                        height=320,
-
-                        content=ft.Row(
-
-                            barras,
-
-                            alignment=(
-                                ft.MainAxisAlignment
-                                .SPACE_EVENLY
-                            ),
-
-                            vertical_alignment=(
-                                ft.CrossAxisAlignment.END
-                            ),
-                        ),
-                    ),
-                ]
-            )
-        )
+        return opcion
 
     # ========================================================
-    # CALENDARIO
+    # LOGOTIPO
     # ========================================================
 
-    def calendario():
+    logo_completo = ft.Text(
+        "LikeADream",
+        size=24,
+        weight=ft.FontWeight.BOLD,
+        color=COLOR_PRIMARY,
+    )
 
-        fecha = ft.Text(
-            "Selecciona una fecha",
-            color=ft.Colors.GREY_600,
-        )
+    logo_corto = ft.Text(
+        "LD",
+        size=24,
+        weight=ft.FontWeight.BOLD,
+        color=COLOR_PRIMARY,
+        visible=False,
+    )
 
-        def seleccionar_fecha(e):
-
-            if e.control.value:
-
-                fecha.value = (
-                    f"Fecha seleccionada: "
-                    f"{e.control.value}"
-                )
-
-                page.update()
-
-        date_field = ft.TextField(
-            label="Fecha",
-            read_only=True,
-            width=250,
-        )
-
-        def abrir_calendario(e):
-
-            # Dependiendo de tu versión de Flet,
-            # esta parte puede cambiar.
-            # Primero dejamos el campo preparado.
-
-            fecha.value = "Calendario disponible"
-
-            page.update()
-
-        return ft.Container(
-
-            expand=True,
-
-            padding=20,
-
-            border_radius=15,
-
-            bgcolor=ft.Colors.WHITE,
-
-            content=ft.Column(
-                [
-
-                    ft.Text(
-                        "Cumpleaños",
-                        size=20,
-                        weight=ft.FontWeight.BOLD,
-                    ),
-
-                    ft.Text(
-                        "Consulta los cumpleaños registrados.",
-                        color=ft.Colors.GREY_600,
-                    ),
-
-                    ft.Container(
-                        height=15
-                    ),
-
-                    date_field,
-
-                    ft.Button(
-                        "Abrir calendario",
-                        icon=ft.Icons.CALENDAR_MONTH,
-                        on_click=abrir_calendario,
-                    ),
-
-                    fecha,
-                ]
-            )
-        )
+    subtitulo_logo = ft.Text(
+        "ADMINISTRACIÓN",
+        size=10,
+        color=COLOR_SECONDARY,
+        weight=ft.FontWeight.BOLD,
+    )
 
     # ========================================================
-    # AGREGAR PEDIDO
+    # BOTÓN COLAPSAR
     # ========================================================
 
-    def agregar_pedido():
+    icono_colapsar = ft.Icon(
+        ft.Icons.MENU,
+        color=COLOR_PRIMARY,
+        size=22,
+    )
 
-        # -------------------------
-        # CAMPOS
-        # -------------------------
-
-        cliente = ft.TextField(
-            label="Cliente",
-            prefix_icon=ft.Icons.PERSON,
-        )
-
-        producto = ft.TextField(
-            label="Producto",
-            prefix_icon=ft.Icons.INVENTORY_2,
-        )
-
-        cantidad = ft.TextField(
-            label="Cantidad",
-            prefix_icon=ft.Icons.NUMBERS,
-        )
-
-        precio = ft.TextField(
-            label="Precio unitario",
-            prefix_icon=ft.Icons.ATTACH_MONEY,
-        )
-
-        estado = ft.Dropdown(
-
-            label="Estado",
-
-            options=[
-                ft.DropdownOption(
-                    "PENDIENTE"
-                ),
-
-                ft.DropdownOption(
-                    "ENTREGADO"
-                ),
-
-                ft.DropdownOption(
-                    "CANCELADO"
-                ),
-            ],
-        )
-
-        metodo_pago = ft.Dropdown(
-
-            label="Método de pago",
-
-            options=[
-                ft.DropdownOption(
-                    "EFECTIVO"
-                ),
-
-                ft.DropdownOption(
-                    "TARJETA"
-                ),
-
-                ft.DropdownOption(
-                    "TRANSFERENCIA"
-                ),
-            ],
-        )
-
-        notas = ft.TextField(
-            label="Notas",
-            multiline=True,
-            min_lines=2,
-        )
-
-        mensaje = ft.Text(
-            "",
-            size=13,
-        )
-
-        # -------------------------
-        # GUARDAR
-        # -------------------------
-
-        def guardar_pedido(e):
-
-            if not cliente.value:
-
-                mensaje.value = (
-                    "Ingresa el cliente."
-                )
-
-                mensaje.color = ft.Colors.RED
-
-                page.update()
-
-                return
-
-            if not producto.value:
-
-                mensaje.value = (
-                    "Ingresa el producto."
-                )
-
-                mensaje.color = ft.Colors.RED
-
-                page.update()
-
-                return
-
-            print(
-                "CLIENTE:",
-                cliente.value
-            )
-
-            print(
-                "PRODUCTO:",
-                producto.value
-            )
-
-            print(
-                "CANTIDAD:",
-                cantidad.value
-            )
-
-            print(
-                "PRECIO:",
-                precio.value
-            )
-
-            print(
-                "ESTADO:",
-                estado.value
-            )
-
-            print(
-                "MÉTODO:",
-                metodo_pago.value
-            )
-
-            print(
-                "NOTAS:",
-                notas.value
-            )
-
-            mensaje.value = (
-                "Pedido preparado correctamente."
-            )
-
-            mensaje.color = ft.Colors.GREEN
-
-            page.update()
-
-        # -------------------------
-        # INTERFACE
-        # -------------------------
-
-        return ft.Container(
-
-            expand=True,
-
-            padding=20,
-
-            border_radius=15,
-
-            bgcolor=ft.Colors.WHITE,
-
-            content=ft.Column(
-                [
-
-                    ft.Text(
-                        "Agregar pedido",
-                        size=20,
-                        weight=ft.FontWeight.BOLD,
-                    ),
-
-                    cliente,
-
-                    producto,
-
-                    ft.Row(
-                        [
-                            cantidad,
-                            precio,
-                        ]
-                    ),
-
-                    estado,
-
-                    metodo_pago,
-
-                    notas,
-
-                    ft.Button(
-                        "Guardar pedido",
-                        icon=ft.Icons.SAVE,
-                        on_click=guardar_pedido,
-                    ),
-
-                    mensaje,
-                ],
-
-                scroll=ft.ScrollMode.AUTO,
-            )
-        )
+    boton_colapsar = ft.Container(
+        padding=10,
+        border_radius=10,
+        bgcolor=COLOR_ACTIVE,
+        on_click=lambda e: alternar_sidebar(),
+        content=icono_colapsar,
+    )
 
     # ========================================================
-    # DASHBOARD
+    # ALTERNAR SIDEBAR
     # ========================================================
 
-    def dashboard():
+    def alternar_sidebar():
 
-        return ft.Column(
+        nonlocal sidebar_collapsed
 
+        sidebar_collapsed = not sidebar_collapsed
+
+        sidebar.width = (
+            78 if sidebar_collapsed else 250
+        )
+
+        logo_completo.visible = not sidebar_collapsed
+        logo_corto.visible = sidebar_collapsed
+        subtitulo_logo.visible = not sidebar_collapsed
+
+        for etiqueta in etiquetas_sidebar.values():
+            etiqueta.visible = not sidebar_collapsed
+
+        for opcion in opciones_sidebar.values():
+
+            opcion.content.alignment = (
+                ft.MainAxisAlignment.CENTER
+                if sidebar_collapsed
+                else ft.MainAxisAlignment.START
+            )
+
+        page.update()
+
+    # ========================================================
+    # PERFIL
+    # ========================================================
+
+    perfil = ft.Container(
+        padding=10,
+
+        content=ft.Row(
             [
-
-                ft.Text(
-                    "Dashboard",
-                    size=30,
-                    weight=ft.FontWeight.BOLD,
-                ),
-
-                ft.Text(
-                    "Resumen general de tu negocio",
-                    color=ft.Colors.GREY_600,
-                ),
-
                 ft.Container(
-                    height=15
+                    width=38,
+                    height=38,
+                    border_radius=25,
+                    bgcolor=COLOR_ACTIVE,
+                    alignment=ft.Alignment.CENTER,
+
+                    content=ft.Icon(
+                        ft.Icons.PERSON,
+                        color=COLOR_PRIMARY,
+                    ),
                 ),
 
-                # -------------------------
-                # ESTADÍSTICAS
-                # -------------------------
-
-                ft.Row(
+                ft.Column(
                     [
-
-                        stat_card(
-                            "Ventas",
-                            "$125,430",
-                            ft.Icons.ATTACH_MONEY,
+                        ft.Text(
+                            "Administrador",
+                            size=13,
+                            weight=ft.FontWeight.BOLD,
+                            color=COLOR_TEXT,
                         ),
 
-                        stat_card(
-                            "Pedidos",
-                            "342",
-                            ft.Icons.INVENTORY_2,
+                        ft.Text(
+                            "LikeADream",
+                            size=11,
+                            color=COLOR_SECONDARY,
                         ),
-
-                        stat_card(
-                            "Clientes",
-                            "128",
-                            ft.Icons.PEOPLE,
-                        ),
-                    ]
-                ),
-
-                ft.Container(
-                    height=20
-                ),
-
-                # -------------------------
-                # VENTAS
-                # -------------------------
-
-                ventas_chart(),
-
-                ft.Container(
-                    height=20
-                ),
-
-                # -------------------------
-                # CALENDARIO + PEDIDO
-                # -------------------------
-
-                ft.Row(
-                    [
-
-                        calendario(),
-
-                        agregar_pedido(),
-
                     ],
-
-                    expand=True,
+                    spacing=2,
                 ),
             ],
-
-            scroll=ft.ScrollMode.AUTO,
-
-            expand=True,
-        )
+            spacing=10,
+        ),
+    )
 
     # ========================================================
-    # PEDIDOS
+    # CONFIGURACIÓN
     # ========================================================
 
-    def pedidos_view():
-
-        return ft.Column(
-
-            [
-
-                ft.Text(
-                    "Pedidos",
-                    size=30,
-                    weight=ft.FontWeight.BOLD,
-                ),
-
-                ft.Text(
-                    "Administración de pedidos",
-                    color=ft.Colors.GREY_600,
-                ),
-
-                ft.Container(
-                    height=20
-                ),
-
-                agregar_pedido(),
-
-            ],
-
-            scroll=ft.ScrollMode.AUTO,
-
-        )
-
-    # ========================================================
-    # VENTAS
-    # ========================================================
-
-    def ventas_view():
-
-        return ft.Column(
-
-            [
-
-                ft.Text(
-                    "Reporte de ventas",
-                    size=30,
-                    weight=ft.FontWeight.BOLD,
-                ),
-
-                ft.Container(
-                    height=20
-                ),
-
-                ventas_chart(),
-
-            ],
-
-            scroll=ft.ScrollMode.AUTO,
-
-        )
-
-    # ========================================================
-    # CUMPLEAÑOS
-    # ========================================================
-
-    def cumpleanos_view():
-
-        return ft.Column(
-
-            [
-
-                ft.Text(
-                    "Cumpleaños",
-                    size=30,
-                    weight=ft.FontWeight.BOLD,
-                ),
-
-                ft.Text(
-                    "Calendario de cumpleaños",
-                    color=ft.Colors.GREY_600,
-                ),
-
-                ft.Container(
-                    height=20
-                ),
-
-                calendario(),
-
-            ],
-
-            scroll=ft.ScrollMode.AUTO,
-
-        )
+    opcion_configuracion = crear_opcion(
+        "Configuración",
+        ft.Icons.SETTINGS,
+        "configuracion",
+    )
 
     # ========================================================
     # SIDEBAR
     # ========================================================
 
     sidebar = ft.Container(
-
-        width=230,
-
-        padding=20,
-
-        bgcolor=ft.Colors.WHITE,
+        width=250,
+        bgcolor=COLOR_SIDEBAR,
+        padding=15,
+        animate=250,
 
         content=ft.Column(
             [
+                # HEADER
+
+                ft.Row(
+                    [
+                        logo_completo,
+                        logo_corto,
+                    ],
+                    alignment=ft.MainAxisAlignment.CENTER,
+                ),
+
+                subtitulo_logo,
+
+                ft.Container(height=5),
+
+                boton_colapsar,
+
+                ft.Divider(
+                    color=COLOR_BORDER,
+                ),
+
+                # MENÚ PRINCIPAL
 
                 ft.Text(
-                    "LikeADream",
-                    size=24,
+                    "MENÚ PRINCIPAL",
+                    size=10,
+                    color=COLOR_SECONDARY,
                     weight=ft.FontWeight.BOLD,
                 ),
 
-                ft.Text(
-                    "Administrador",
-                    size=13,
-                    color=ft.Colors.GREY_600,
+                crear_opcion(
+                    "Dashboard",
+                    ft.Icons.DASHBOARD,
+                    "home",
                 ),
 
-                ft.Divider(),
-
-                ft.TextButton(
-                    "Home",
-                    icon=ft.Icons.HOME,
-                    data="home",
-                    on_click=cambiar_seccion,
-                ),
-
-                ft.TextButton(
-                    "Pedidos",
-                    icon=ft.Icons.INVENTORY_2,
-                    data="pedidos",
-                    on_click=cambiar_seccion,
-                ),
-
-                ft.TextButton(
+                crear_opcion(
                     "Ventas",
-                    icon=ft.Icons.BAR_CHART,
-                    data="ventas",
-                    on_click=cambiar_seccion,
+                    ft.Icons.BAR_CHART,
+                    "ventas",
                 ),
 
-                ft.TextButton(
-                    "Cumpleaños",
-                    icon=ft.Icons.CAKE,
-                    data="cumpleanos",
-                    on_click=cambiar_seccion,
+                crear_opcion(
+                    "Pedidos",
+                    ft.Icons.INVENTORY_2,
+                    "pedidos",
                 ),
 
-                ft.Divider(),
+                crear_opcion(
+                    "Clientes",
+                    ft.Icons.PEOPLE,
+                    "clientes",
+                ),
 
-                ft.TextButton(
-                    "Configuración",
-                    icon=ft.Icons.SETTINGS,
+                crear_opcion(
+                    "Productos",
+                    ft.Icons.CAKE,
+                    "productos",
+                ),
+
+                crear_opcion(
+                    "Calendario",
+                    ft.Icons.CALENDAR_MONTH,
+                    "calendario",
+                ),
+
+                # ESPACIO FLEXIBLE
+
+                ft.Container(
+                    expand=True,
+                ),
+
+                ft.Divider(
+                    color=COLOR_BORDER,
+                ),
+
+                # CONFIGURACIÓN
+
+                opcion_configuracion,
+
+                # PERFIL
+
+                perfil,
+
+                # FOOTER
+
+                ft.Text(
+                    "LikeADream © 2026",
+                    size=10,
+                    color=COLOR_SECONDARY,
+                    text_align=ft.TextAlign.CENTER,
                 ),
             ],
-
-            spacing=5,
+            spacing=8,
+            expand=True,
         ),
     )
+
+    # ========================================================
+    # CONTENEDORES PRINCIPALES
+    # ========================================================
+
+    separador_sidebar = ft.VerticalDivider(
+        width=1,
+        color=COLOR_BORDER,
+    )
+
+    contenedor_principal = ft.Container(
+        expand=True,
+        bgcolor=COLOR_BACKGROUND,
+        content=contenido,
+    )
+
+    # ========================================================
+    # CAMBIAR TEMA
+    # ========================================================
+
+    def apply_theme(theme):
+
+        nonlocal current_theme
+        nonlocal colors
+        nonlocal COLOR_ACTIVE
+        nonlocal COLOR_BACKGROUND
+        nonlocal COLOR_SIDEBAR
+        nonlocal COLOR_TEXT
+        nonlocal COLOR_SECONDARY
+        nonlocal COLOR_BORDER
+
+        current_theme = theme
+        colors = get_theme_colors(theme)
+
+        COLOR_ACTIVE = colors["active"]
+        COLOR_BACKGROUND = colors["background"]
+        COLOR_SIDEBAR = colors["sidebar"]
+        COLOR_TEXT = colors["text"]
+        COLOR_SECONDARY = colors["secondary"]
+        COLOR_BORDER = colors["border"]
+
+        # Tema general de Flet
+
+        page.theme_mode = (
+            ft.ThemeMode.DARK
+            if theme == "dark"
+            else ft.ThemeMode.LIGHT
+        )
+
+        # Fondo principal
+
+        contenedor_principal.bgcolor = COLOR_BACKGROUND
+
+        # Sidebar
+
+        sidebar.bgcolor = COLOR_SIDEBAR
+
+        # Separador
+
+        separador_sidebar.color = COLOR_BORDER
+
+        # Opciones del menú
+
+        for nombre, opcion in opciones_sidebar.items():
+
+            opcion.bgcolor = (
+                COLOR_ACTIVE
+                if nombre == seccion_actual["value"]
+                else COLOR_SIDEBAR
+            )
+
+            opcion.content.controls[1].color = COLOR_TEXT
+
+        # Subtítulo
+
+        subtitulo_logo.color = COLOR_SECONDARY
+
+        # Perfil
+
+        perfil.bgcolor = COLOR_SIDEBAR
+
+        # Recargar vista actual
+
+        contenido.content = secciones[
+            seccion_actual["value"]
+        ](page)
+
+        page.update()
 
     # ========================================================
     # CARGAR DASHBOARD
     # ========================================================
 
-    contenido.content = dashboard()
+    contenido.content = dashboard_view(page)
 
     # ========================================================
-    # RETURN
+    # ESTRUCTURA PRINCIPAL
     # ========================================================
 
     return ft.Row(
-
         [
-
             sidebar,
-
-            ft.Container(
-                expand=True,
-                padding=30,
-                content=contenido,
-            ),
+            separador_sidebar,
+            contenedor_principal,
         ],
-
+        spacing=0,
         expand=True,
     )

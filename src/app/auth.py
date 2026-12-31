@@ -1,6 +1,6 @@
 import bcrypt
 
-from users import User
+from .users import User
 
 
 def check_login(

@@ -1,24 +1,34 @@
+
 import flet as ft
+import traceback
 
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import sessionmaker
 
-from auth import check_login
-from home import home_view
+from src.config import (
+    DB_USER,
+    DB_PASSWORD,
+    DB_HOST,
+    DB_PORT,
+    DB_NAME,
+)
+
+from .auth import check_login
+from .home import home_view
 
 
-# =========================
+# ============================================================
 # DATABASE
-# =========================
+# ============================================================
 
 DATABASE_URL = URL.create(
     drivername="postgresql",
-    username="postgres",
-    password="TdJ697/.W1u",
-    host="127.0.0.1",
-    port=5432,
-    database="likeadream_db"
+    username=DB_USER,
+    password=DB_PASSWORD,
+    host=DB_HOST,
+    port=DB_PORT,
+    database=DB_NAME,
 )
 
 engine = create_engine(DATABASE_URL)
@@ -26,9 +36,9 @@ engine = create_engine(DATABASE_URL)
 Session = sessionmaker(bind=engine)
 
 
-# =========================
+# ============================================================
 # LOGIN
-# =========================
+# ============================================================
 
 def main(page: ft.Page):
 
@@ -40,9 +50,9 @@ def main(page: ft.Page):
     page.padding = 0
     page.bgcolor = "#F799D8"
 
-    # =========================
+    # ========================================================
     # USERNAME
-    # =========================
+    # ========================================================
 
     username = ft.TextField(
         label="Usuario",
@@ -52,9 +62,9 @@ def main(page: ft.Page):
         width=320,
     )
 
-    # =========================
+    # ========================================================
     # PASSWORD
-    # =========================
+    # ========================================================
 
     password = ft.TextField(
         label="Contraseña",
@@ -66,9 +76,9 @@ def main(page: ft.Page):
         width=320,
     )
 
-    # =========================
+    # ========================================================
     # MESSAGE
-    # =========================
+    # ========================================================
 
     message = ft.Text(
         "",
@@ -76,45 +86,29 @@ def main(page: ft.Page):
         text_align=ft.TextAlign.CENTER,
     )
 
-    # =========================
-    # LOGIN
-    # =========================
+    # ========================================================
+    # LOGIN FUNCTION
+    # ========================================================
 
     def login(e):
 
-        # -------------------------
-        # VALIDAR CAMPOS
-        # -------------------------
-
         if not username.value or not password.value:
 
-            message.value = (
-                "Ingresa usuario y contraseña"
-            )
-
+            message.value = "Ingresa usuario y contraseña"
             message.color = ft.Colors.RED
 
             page.update()
-
             return
 
         session = Session()
 
         try:
 
-            # -------------------------
-            # CHECK LOGIN
-            # -------------------------
-
             result = check_login(
                 session,
                 username.value,
-                password.value
+                password.value,
             )
-
-            # -------------------------
-            # LOGIN CORRECTO
-            # -------------------------
 
             if result:
 
@@ -122,42 +116,62 @@ def main(page: ft.Page):
                     f"Acceso exitoso para: {username.value}"
                 )
 
-                # Eliminar Login
-                page.controls.clear()
+                # IMPORTANTE:
+                # Construimos el Home antes de eliminar el Login.
 
-                # Cambiar apariencia
+                try:
+
+                    vista_home = home_view(page)
+
+                except Exception as error:
+
+                    print("\nERROR AL CONSTRUIR HOME:")
+                    traceback.print_exc()
+
+                    message.value = (
+                        f"Error al cargar Home: {type(error).__name__}"
+                    )
+
+                    message.color = ft.Colors.RED
+
+                    page.update()
+                    return
+
+                # Si Home se construyó correctamente,
+                # ahora sí reemplazamos el Login.
+
+                page.clean()
+
+                page.title = "LikeADream - Administración"
+
                 page.bgcolor = "#F5F6FA"
 
                 page.window.width = 1200
                 page.window.height = 800
 
-                # Mostrar Home
-                page.add(
-                    home_view(page)
-                )
+                page.add(vista_home)
 
                 page.update()
 
+                print("Home cargado correctamente.")
+
                 return
 
-            # -------------------------
-            # LOGIN INCORRECTO
-            # -------------------------
+            else:
+
+                message.value = (
+                    "Usuario o contraseña incorrectos"
+                )
+
+                message.color = ft.Colors.RED
+
+        except Exception:
+
+            print("\nERROR AL INICIAR SESIÓN:")
+            traceback.print_exc()
 
             message.value = (
-                "Usuario o contraseña incorrectos"
-            )
-
-            message.color = ft.Colors.RED
-
-        except Exception as error:
-
-            print("ERROR AL INICIAR SESIÓN:")
-            print(type(error).__name__)
-            print(repr(error))
-
-            message.value = (
-                "Error de conexión con la base de datos"
+                "Error al iniciar sesión. Revisa la terminal."
             )
 
             message.color = ft.Colors.RED
@@ -168,9 +182,9 @@ def main(page: ft.Page):
 
         page.update()
 
-    # =========================
+    # ========================================================
     # LOGIN BUTTON
-    # =========================
+    # ========================================================
 
     login_button = ft.Button(
         "Iniciar sesión",
@@ -179,9 +193,9 @@ def main(page: ft.Page):
         on_click=login,
     )
 
-    # =========================
+    # ========================================================
     # INTERFACE
-    # =========================
+    # ========================================================
 
     page.add(
 
@@ -210,30 +224,23 @@ def main(page: ft.Page):
                         color=ft.Colors.GREY_600,
                     ),
 
-                    ft.Container(
-                        height=15
-                    ),
+                    ft.Container(height=15),
 
                     username,
 
                     password,
 
-                    ft.Container(
-                        height=5
-                    ),
+                    ft.Container(height=5),
 
                     login_button,
 
                     message,
+
                 ],
 
-                horizontal_alignment=(
-                    ft.CrossAxisAlignment.CENTER
-                ),
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
 
-                alignment=(
-                    ft.MainAxisAlignment.CENTER
-                ),
+                alignment=ft.MainAxisAlignment.CENTER,
 
                 spacing=12,
             ),
@@ -241,8 +248,8 @@ def main(page: ft.Page):
     )
 
 
-# =========================
+# ============================================================
 # RUN
-# =========================
+# ============================================================
 
 ft.run(main)
